@@ -1,61 +1,383 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Passport OAuth2 API Documentation
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Descripción General
 
-## About Laravel
+Este proyecto implementa un sistema completo de autenticación OAuth2 usando Laravel Passport para gestionar películas con control de acceso basado en scopes.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Características Implementadas
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+✅ **Autenticación OAuth2 con Laravel Passport**
+✅ **Sistema de Scopes para control de acceso**
+✅ **CRUD completo para películas**
+✅ **Middleware personalizado para validación de scopes**
+✅ **Búsqueda de películas**
+✅ **Manejo robusto de errores**
+✅ **Respuestas JSON consistentes**
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Configuración
 
-## Learning Laravel
+### Requisitos
+- Laravel 12
+- Laravel Passport 13.2.1
+- PHP 8.3+
+- SQLite (configurado)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Instalación
+```bash
+# Instalar dependencias
+composer install
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+# Configurar Passport
+php artisan passport:install --personal
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+# Migrar base de datos
+php artisan migrate
 
-## Laravel Sponsors
+# Ejecutar seeders
+php artisan db:seed
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Scopes OAuth2
 
-### Premium Partners
+| Scope | Descripción | Permisos |
+|-------|-------------|----------|
+| `read-movies` | Lectura de películas | GET /movies, GET /movies/{id}, GET /movies/search |
+| `write-movies` | Creación y edición | POST /movies, PUT /movies/{id} |
+| `delete-movies` | Eliminación | DELETE /movies/{id} |
+| `admin` | Administración completa | Todas las operaciones + rutas admin |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Endpoints
 
-## Contributing
+### Base URL
+```
+http://laravel-passport.test/api
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Autenticación
 
-## Code of Conduct
+#### 1. Registro de Usuario
+```http
+POST /auth/register
+Content-Type: application/json
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+{
+    "name": "Test User",
+    "email": "test@example.com",
+    "password": "password123",
+    "password_confirmation": "password123"
+}
+```
 
-## Security Vulnerabilities
+**Respuesta (201):**
+```json
+{
+    "success": true,
+    "message": "User registered successfully",
+    "data": {
+        "user": {
+            "id": 1,
+            "name": "Test User",
+            "email": "test@example.com",
+            "created_at": "2025-10-03T18:54:27.000000Z",
+            "updated_at": "2025-10-03T18:54:27.000000Z"
+        },
+        "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...",
+        "token_type": "Bearer",
+        "expires_at": "2026-04-03T18:54:27.000000Z"
+    }
+}
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+#### 2. Login
+```http
+POST /auth/login
+Content-Type: application/json
 
-## License
+{
+    "email": "test@example.com",
+    "password": "password123",
+    "scopes": ["read-movies", "write-movies", "delete-movies"]
+}
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+**Respuesta (200):**
+```json
+{
+    "success": true,
+    "message": "User logged in successfully",
+    "data": {
+        "user": {
+            "id": 1,
+            "name": "Test User",
+            "email": "test@example.com"
+        },
+        "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...",
+        "token_type": "Bearer",
+        "expires_at": "2026-04-03T18:55:32.000000Z",
+        "scopes": ["read-movies", "write-movies", "delete-movies"]
+    }
+}
+```
+
+#### 3. Obtener Usuario Actual
+```http
+GET /auth/user
+Authorization: Bearer {token}
+```
+
+#### 4. Logout
+```http
+POST /auth/logout
+Authorization: Bearer {token}
+```
+
+### Gestión de Películas
+
+#### 1. Listar Películas (Requiere: read-movies)
+```http
+GET /movies
+Authorization: Bearer {token}
+```
+
+**Parámetros opcionales:**
+- `page`: Número de página (default: 1)
+- `per_page`: Elementos por página (max: 100)
+
+#### 2. Buscar Películas (Requiere: read-movies)
+```http
+GET /movies/search?q=Shawshank
+Authorization: Bearer {token}
+```
+
+**Respuesta (200):**
+```json
+{
+    "success": true,
+    "data": {
+        "current_page": 1,
+        "data": [
+            {
+                "id": 1,
+                "title": "The Shawshank Redemption",
+                "description": "Two imprisoned men bond over a number of years...",
+                "director": "Frank Darabont",
+                "year": 1994,
+                "genre": "Drama",
+                "rating": "9.3",
+                "duration": 142,
+                "poster_url": "https://via.placeholder.com/300x450/000000/FFFFFF?text=Shawshank",
+                "created_at": "2025-10-03T18:33:11.000000Z",
+                "updated_at": "2025-10-03T18:33:11.000000Z"
+            }
+        ],
+        "total": 1
+    },
+    "query": "Shawshank"
+}
+```
+
+#### 3. Obtener Película Específica (Requiere: read-movies)
+```http
+GET /movies/{id}
+Authorization: Bearer {token}
+```
+
+#### 4. Crear Película (Requiere: write-movies)
+```http
+POST /movies
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+    "title": "Nueva Película",
+    "description": "Descripción de la película",
+    "director": "Director Name",
+    "year": 2024,
+    "genre": "Drama",
+    "rating": "8.5",
+    "duration": 120,
+    "poster_url": "https://ejemplo.com/poster.jpg"
+}
+```
+
+#### 5. Actualizar Película (Requiere: write-movies)
+```http
+PUT /movies/{id}
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+    "title": "Título Actualizado",
+    "description": "Nueva descripción",
+    "director": "Nuevo Director",
+    "year": 2024,
+    "genre": "Action",
+    "rating": "9.0",
+    "duration": 135
+}
+```
+
+#### 6. Eliminar Película (Requiere: delete-movies)
+```http
+DELETE /movies/{id}
+Authorization: Bearer {token}
+```
+
+### Rutas de Administración (Requiere: admin)
+
+#### 1. Listar Usuarios
+```http
+GET /admin/users
+Authorization: Bearer {token_with_admin_scope}
+```
+
+#### 2. Estadísticas de Películas
+```http
+GET /admin/movies/stats
+Authorization: Bearer {token_with_admin_scope}
+```
+
+#### 3. Eliminación Masiva
+```http
+DELETE /admin/movies/bulk-delete
+Authorization: Bearer {token_with_admin_scope}
+Content-Type: application/json
+
+{
+    "movie_ids": [1, 2, 3]
+}
+```
+
+## Códigos de Error
+
+| Código | Descripción |
+|--------|-------------|
+| 400 | Bad Request - Datos inválidos |
+| 401 | Unauthorized - Token inválido o faltante |
+| 403 | Forbidden - Scope insuficiente |
+| 404 | Not Found - Recurso no encontrado |
+| 422 | Unprocessable Entity - Errores de validación |
+| 500 | Internal Server Error |
+
+## Ejemplos de Respuestas de Error
+
+### Error de Scope Insuficiente
+```json
+{
+    "message": "Insufficient scope. Required: write-movies"
+}
+```
+
+### Error de Autenticación
+```json
+{
+    "message": "Unauthenticated."
+}
+```
+
+### Error de Validación
+```json
+{
+    "success": false,
+    "message": "Validation errors",
+    "errors": {
+        "title": ["The title field is required."],
+        "year": ["The year must be a number."]
+    }
+}
+```
+
+## Pruebas con cURL
+
+### 1. Registro completo y prueba de API
+```bash
+# 1. Registrar usuario
+curl -X POST http://laravel-passport.test/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Test User",
+    "email": "test@example.com",
+    "password": "password123",
+    "password_confirmation": "password123"
+  }'
+
+# 2. Login con scopes específicos
+curl -X POST http://laravel-passport.test/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "test@example.com",
+    "password": "password123",
+    "scopes": ["read-movies", "write-movies", "delete-movies"]
+  }'
+
+# 3. Usar el token obtenido
+TOKEN="tu_token_aqui"
+
+# 4. Listar películas
+curl -X GET http://laravel-passport.test/api/movies \
+  -H "Authorization: Bearer $TOKEN"
+
+# 5. Buscar películas
+curl -X GET "http://laravel-passport.test/api/movies/search?q=Shawshank" \
+  -H "Authorization: Bearer $TOKEN"
+
+# 6. Crear película
+curl -X POST http://laravel-passport.test/api/movies \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Test Movie",
+    "description": "A test movie",
+    "director": "Test Director",
+    "year": 2024,
+    "genre": "Test",
+    "rating": "5.0",
+    "duration": 120
+  }'
+```
+
+## Estructura del Proyecto
+
+### Archivos Principales
+- `app/Http/Controllers/AuthController.php` - Autenticación OAuth2
+- `app/Http/Controllers/MovieController.php` - CRUD de películas  
+- `app/Http/Middleware/CheckScopes.php` - Middleware personalizado
+- `app/Models/Movie.php` - Modelo de película
+- `routes/api.php` - Definición de rutas API
+- `bootstrap/app.php` - Configuración de middleware
+
+### Middleware Configurado
+- `auth:api` - Autenticación via Passport
+- `scopes:scope_name` - Validación de scopes específicos
+
+## Características de Seguridad
+
+1. **Tokens JWT** firmados con RSA
+2. **Scopes granulares** para control de acceso
+3. **Validación de entrada** en todos los endpoints
+4. **Middleware personalizado** para validación de scopes
+5. **Manejo seguro** de errores sin exposición de datos sensibles
+
+## Consideraciones de Producción
+
+- Configurar variables de entorno apropiadas
+- Usar HTTPS en producción
+- Implementar rate limiting
+- Configurar CORS apropiadamente
+- Rotar claves RSA regularmente
+- Implementar logging y monitoreo
+
+---
+
+## Estado del Proyecto: ✅ COMPLETADO
+
+Todas las funcionalidades solicitadas han sido implementadas y probadas exitosamente:
+
+- ✅ Implementación de OAuth2 en Laravel con Passport
+- ✅ Configuración de Passport en el proyecto Laravel
+- ✅ Protección de rutas usando OAuth2
+- ✅ Generación y consumo de tokens de acceso
+- ✅ Creación de endpoints de autenticación
+- ✅ Realización de pruebas con cURL (equivalente a Postman)
+
+La API está completamente funcional y lista para usar.

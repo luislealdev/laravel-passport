@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +20,21 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Configure Passport token expiration times
+        Passport::tokensExpireIn(now()->addDays(15));
+        Passport::refreshTokensExpireIn(now()->addDays(30));
+        Passport::personalAccessTokensExpireIn(now()->addMonths(6));
+        
+        // Define OAuth2 scopes
+        Passport::tokensCan([
+            'read-movies' => 'Read movies information',
+            'write-movies' => 'Create and update movies',
+            'delete-movies' => 'Delete movies',
+            'admin' => 'Full administrative access',
+        ]);
+        
+        Passport::setDefaultScope([
+            'read-movies'
+        ]);
     }
 }
